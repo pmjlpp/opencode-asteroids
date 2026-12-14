@@ -26,9 +26,12 @@ Luego visita `http://localhost:3000`.
 
 | Tecla     | Acción     |
 | --------- | ---------- |
-| `←` `→`   | Rotar nave |
+| `←` `→`   | Rotar nave (elegir skin en el menú) |
 | `↑`       | Propulsar  |
-| `Espacio` | Disparar   |
+| `Espacio` | Disparar (aceptar en el menú) |
+| `S`       | Abrir/cerrar menú de skins |
+| `C`       | Cambiar skin rápidamente |
+| `Enter` / `Esc` | Aceptar / cerrar el menú de skins |
 
 ## Puntuación
 
@@ -46,3 +49,4 @@ Luego visita `http://localhost:3000`.
 - Partículas de explosión al destruir asteroides
 - Power-ups al destruir asteroides (20%): **Velocidad** (V, empuje x2 por 5 s), **Triple disparo** (3, tres balas en línea por 5 s) y **Escudo** (S, protege de colisiones unos segundos)
 - Estrella fugaz: aparece ocasionalmente, cruza rápido la pantalla y desaparece con el tiempo (no se divide)
+- 4 skins para la nave (Clásica, Dardo, Delta y Rombo): cambia con `S` (menú con vista previa) o `C` (atajo rápido). La elección se recuerda entre partidas.
