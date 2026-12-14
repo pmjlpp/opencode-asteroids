@@ -44,5 +44,5 @@ Luego visita `http://localhost:3000`.
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
-- Power-ups al destruir asteroides (20%): **Velocidad** (x2 por 5 s) y **Triple disparo** (3 balas en línea por 5 s)
+- Power-ups al destruir asteroides (20%): **Velocidad** (V, empuje x2 por 5 s), **Triple disparo** (3, tres balas en línea por 5 s) y **Escudo** (S, protege de colisiones unos segundos)
 - Estrella fugaz: aparece ocasionalmente, cruza rápido la pantalla y desaparece con el tiempo (no se divide)

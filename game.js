@@ -199,6 +199,7 @@ class Ship {
     this.shootCooldown = 0;
     this.speedBoost    = 0;
     this.tripleShot    = 0;
+    this.shield        = 0;
     this.dead          = false;
   }
 
@@ -208,6 +209,7 @@ class Ship {
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
     if (this.tripleShot    > 0) this.tripleShot    -= dt;
+    if (this.shield        > 0) this.shield        -= dt;
 
     const ROT    = 3.5;   // rad/s
     const THRUST = 260 * (this.speedBoost > 0 ? 2 : 1);  // px/s² (x2 con power-up)
@@ -249,6 +251,20 @@ class Ship {
 
     const boosted = this.speedBoost > 0;
     const triple  = this.tripleShot > 0;
+
+    // Escudo protector
+    if (this.shield > 0) {
+      const pulse = 0.35 + 0.25 * Math.sin(Date.now() / 120);
+      ctx.save();
+      ctx.strokeStyle = '#7FE9FF';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = pulse;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
@@ -338,8 +354,12 @@ class PowerUp {
 
   draw() {
     const alpha = this.ttl < 2 ? Math.max(0.2, this.ttl / 2) : 1;
-    const color = this.type === 'triple' ? '#6BE7FF' : '#7CFF6B';
-    const label = this.type === 'triple' ? '3' : 'V';
+    const styles = {
+      speed:  { color: '#7CFF6B', label: 'V' },
+      triple: { color: '#6BE7FF', label: '3' },
+      shield: { color: '#7FE9FF', label: 'S' },
+    };
+    const { color, label } = styles[this.type] || styles.speed;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
@@ -470,6 +490,7 @@ function update(dt) {
       p.dead = true;
       if (p.type === 'speed') ship.speedBoost = 5;
       else if (p.type === 'triple') ship.tripleShot = 5;
+      else if (p.type === 'shield') ship.shield = 6;
     }
   }
   powerUps = powerUps.filter(p => !p.dead);
@@ -485,7 +506,8 @@ function update(dt) {
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
         if (Math.random() < 0.2) {
-          const type = Math.random() < 0.5 ? 'speed' : 'triple';
+          const types = ['speed', 'triple', 'shield'];
+          const type = types[Math.floor(Math.random() * types.length)];
           powerUps.push(new PowerUp(a.x, a.y, type));
         }
       }
@@ -509,7 +531,7 @@ function update(dt) {
   bullets       = bullets.filter(b => !b.dead);
 
   // Nave vs asteroide
-  if (ship.invincible <= 0) {
+  if (ship.invincible <= 0 && ship.shield <= 0) {
     for (const a of asteroids) {
       if (dist(ship, a) < ship.radius + a.radius * 0.82) {
         killShip();
@@ -519,7 +541,7 @@ function update(dt) {
   }
 
   // Nave vs estrella fugaz
-  if (ship.invincible <= 0 && state === 'playing') {
+  if (ship.invincible <= 0 && ship.shield <= 0 && state === 'playing') {
     for (const s of shootingStars) {
       if (!s.dead && dist(ship, s) < ship.radius + s.radius * 0.82) {
         killShip();
@@ -570,12 +592,20 @@ function drawHUD() {
     ctx.fillText(`VELOCIDAD ${Math.ceil(ship.speedBoost)}s`, 14, 48);
   }
 
+  let hudY = 48;
   if (ship && !ship.dead && ship.tripleShot > 0) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#6BE7FF';
     ctx.font = '14px monospace';
-    const y = ship.speedBoost > 0 ? 66 : 48;
-    ctx.fillText(`TRIPLE ${Math.ceil(ship.tripleShot)}s`, 14, y);
+    ctx.fillText(`TRIPLE ${Math.ceil(ship.tripleShot)}s`, 14, hudY);
+    hudY += 18;
+  }
+
+  if (ship && !ship.dead && ship.shield > 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#7FE9FF';
+    ctx.font = '14px monospace';
+    ctx.fillText(`ESCUDO ${Math.ceil(ship.shield)}s`, 14, hudY);
   }
 }
 
