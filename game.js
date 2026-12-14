@@ -198,6 +198,7 @@ class Ship {
     this.invincible    = 3;
     this.shootCooldown = 0;
     this.speedBoost    = 0;
+    this.shield        = 0;
     this.dead          = false;
   }
 
@@ -206,6 +207,7 @@ class Ship {
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
+    if (this.shield        > 0) this.shield        -= dt;
 
     const ROT    = 3.5;   // rad/s
     const THRUST = 260 * (this.speedBoost > 0 ? 2 : 1);  // px/s² (x2 con power-up)
@@ -241,6 +243,20 @@ class Ship {
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
     const boosted = this.speedBoost > 0;
+
+    // Escudo protector
+    if (this.shield > 0) {
+      const pulse = 0.35 + 0.25 * Math.sin(Date.now() / 120);
+      ctx.save();
+      ctx.strokeStyle = '#7FE9FF';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = pulse;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
@@ -328,10 +344,12 @@ class PowerUp {
 
   draw() {
     const alpha = this.ttl < 2 ? Math.max(0.2, this.ttl / 2) : 1;
+    const color = this.type === 'shield' ? '#7FE9FF' : '#7CFF6B';
+    const label = this.type === 'shield' ? 'S' : 'V';
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = '#7CFF6B';
-    ctx.fillStyle = '#7CFF6B';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
@@ -339,7 +357,7 @@ class PowerUp {
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('V', this.x, this.y + 1);
+    ctx.fillText(label, this.x, this.y + 1);
     ctx.restore();
   }
 }
@@ -457,6 +475,7 @@ function update(dt) {
     if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
       p.dead = true;
       if (p.type === 'speed') ship.speedBoost = 5;
+      if (p.type === 'shield') ship.shield = 6;
     }
   }
   powerUps = powerUps.filter(p => !p.dead);
@@ -471,7 +490,10 @@ function update(dt) {
         score += POINTS[a.size];
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
-        if (Math.random() < 0.2) powerUps.push(new PowerUp(a.x, a.y, 'speed'));
+        if (Math.random() < 0.2) {
+          const type = Math.random() < 0.5 ? 'speed' : 'shield';
+          powerUps.push(new PowerUp(a.x, a.y, type));
+        }
       }
     }
   }
@@ -493,7 +515,7 @@ function update(dt) {
   bullets       = bullets.filter(b => !b.dead);
 
   // Nave vs asteroide
-  if (ship.invincible <= 0) {
+  if (ship.invincible <= 0 && ship.shield <= 0) {
     for (const a of asteroids) {
       if (dist(ship, a) < ship.radius + a.radius * 0.82) {
         killShip();
@@ -503,7 +525,7 @@ function update(dt) {
   }
 
   // Nave vs estrella fugaz
-  if (ship.invincible <= 0 && state === 'playing') {
+  if (ship.invincible <= 0 && ship.shield <= 0 && state === 'playing') {
     for (const s of shootingStars) {
       if (!s.dead && dist(ship, s) < ship.radius + s.radius * 0.82) {
         killShip();
@@ -552,6 +574,14 @@ function drawHUD() {
     ctx.fillStyle = '#7CFF6B';
     ctx.font = '14px monospace';
     ctx.fillText(`VELOCIDAD ${Math.ceil(ship.speedBoost)}s`, 14, 48);
+  }
+
+  if (ship && !ship.dead && ship.shield > 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#7FE9FF';
+    ctx.font = '14px monospace';
+    const y = (ship.speedBoost > 0) ? 66 : 48;
+    ctx.fillText(`ESCUDO ${Math.ceil(ship.shield)}s`, 14, y);
   }
 }
 

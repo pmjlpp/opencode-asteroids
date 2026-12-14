@@ -45,3 +45,5 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Estrella fugaz: aparece ocasionalmente, cruza rápido la pantalla y desaparece con el tiempo (no se divide)
+- Power-up de velocidad (V): duplica el empuje temporalmente
+- Power-up de escudo (S): protege la nave de colisiones durante unos segundos
