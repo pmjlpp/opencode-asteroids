@@ -198,6 +198,7 @@ class Ship {
     this.invincible    = 3;
     this.shootCooldown = 0;
     this.speedBoost    = 0;
+    this.tripleShot    = 0;
     this.dead          = false;
   }
 
@@ -206,6 +207,7 @@ class Ship {
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
+    if (this.tripleShot    > 0) this.tripleShot    -= dt;
 
     const ROT    = 3.5;   // rad/s
     const THRUST = 260 * (this.speedBoost > 0 ? 2 : 1);  // px/s² (x2 con power-up)
@@ -230,9 +232,14 @@ class Ship {
     if (this.shootCooldown > 0 || this.dead) return [];
     this.shootCooldown = 0.2;
     const NOSE = 21;
-    const ox = this.x + Math.cos(this.angle) * NOSE;
-    const oy = this.y + Math.sin(this.angle) * NOSE;
-    return [new Bullet(ox, oy, this.angle)];
+    const offsets = this.tripleShot > 0 ? [0, 16, 32] : [0];
+    const bullets = [];
+    for (const off of offsets) {
+      const ox = this.x + Math.cos(this.angle) * (NOSE + off);
+      const oy = this.y + Math.sin(this.angle) * (NOSE + off);
+      bullets.push(new Bullet(ox, oy, this.angle));
+    }
+    return bullets;
   }
 
   draw() {
@@ -241,10 +248,11 @@ class Ship {
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
     const boosted = this.speedBoost > 0;
+    const triple  = this.tripleShot > 0;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = boosted ? '#7CFF6B' : '#fff';
+    ctx.strokeStyle = triple ? '#6BE7FF' : boosted ? '#7CFF6B' : '#fff';
     ctx.lineWidth   = 1.5;
     ctx.lineJoin    = 'round';
 
@@ -263,7 +271,9 @@ class Ship {
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
       ctx.lineTo(-8,  4);
-      ctx.strokeStyle = boosted ? 'rgba(124, 255, 107, 0.9)' : 'rgba(255, 130, 0, 0.85)';
+      ctx.strokeStyle = triple
+        ? 'rgba(107, 231, 255, 0.9)'
+        : boosted ? 'rgba(124, 255, 107, 0.9)' : 'rgba(255, 130, 0, 0.85)';
       ctx.stroke();
     }
 
@@ -328,10 +338,12 @@ class PowerUp {
 
   draw() {
     const alpha = this.ttl < 2 ? Math.max(0.2, this.ttl / 2) : 1;
+    const color = this.type === 'triple' ? '#6BE7FF' : '#7CFF6B';
+    const label = this.type === 'triple' ? '3' : 'V';
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = '#7CFF6B';
-    ctx.fillStyle = '#7CFF6B';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
@@ -339,7 +351,7 @@ class PowerUp {
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('V', this.x, this.y + 1);
+    ctx.fillText(label, this.x, this.y + 1);
     ctx.restore();
   }
 }
@@ -457,6 +469,7 @@ function update(dt) {
     if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
       p.dead = true;
       if (p.type === 'speed') ship.speedBoost = 5;
+      else if (p.type === 'triple') ship.tripleShot = 5;
     }
   }
   powerUps = powerUps.filter(p => !p.dead);
@@ -471,7 +484,10 @@ function update(dt) {
         score += POINTS[a.size];
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
-        if (Math.random() < 0.2) powerUps.push(new PowerUp(a.x, a.y, 'speed'));
+        if (Math.random() < 0.2) {
+          const type = Math.random() < 0.5 ? 'speed' : 'triple';
+          powerUps.push(new PowerUp(a.x, a.y, type));
+        }
       }
     }
   }
@@ -552,6 +568,14 @@ function drawHUD() {
     ctx.fillStyle = '#7CFF6B';
     ctx.font = '14px monospace';
     ctx.fillText(`VELOCIDAD ${Math.ceil(ship.speedBoost)}s`, 14, 48);
+  }
+
+  if (ship && !ship.dead && ship.tripleShot > 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6BE7FF';
+    ctx.font = '14px monospace';
+    const y = ship.speedBoost > 0 ? 66 : 48;
+    ctx.fillText(`TRIPLE ${Math.ceil(ship.tripleShot)}s`, 14, y);
   }
 }
 
